@@ -1,0 +1,275 @@
+{
+  "name": "Erlan Aga",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 4
+            },
+            {
+              "triggerAtHour": 14
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -120,
+        0
+      ],
+      "id": "d33af9a4-e0d1-4be0-b2ea-494f7ce936fb",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://rss.nytimes.com/services/xml/rss/nyt/Economy.xml",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        80,
+        -140
+      ],
+      "id": "e8b55e65-910a-4f16-a9a6-405a520c9dfc",
+      "name": "RSS Read"
+    },
+    {
+      "parameters": {
+        "url": "https://www.thenation.com/subject/politics/feed/",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        180,
+        -20
+      ],
+      "id": "a53ad808-cba6-4d33-bc81-3cbdb3c4a9ed",
+      "name": "RSS Read1"
+    },
+    {
+      "parameters": {
+        "url": "https://moxie.foxnews.com/google-publisher/politics.xml",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        80,
+        100
+      ],
+      "id": "c5b3d0c0-3aa3-4711-a8ed-7d006ba7718b",
+      "name": "RSS Read2"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Просмотри эти данные: {{ $json.data.toJsonString() }}\n### ROLE\nТы — журналист-агрегатор, который формирует короткую ленту для Telegram-канала.\n\n### CONTEXT\n• Входной объект:  \n {{ $json.data.toJsonString() }}\n• Все элементы хронологически отсортированы (новее — выше).  \n• Сегодня: 12 июля 2025 г. (UTC+6, Asia/Almaty).\n\n### SELECTION RULES  \n1. Из них выбери **до 8 самых интересных** по критерию  \n   • новизна   • общественная значимость   • разнообразие тем.  \n   (Не бери больше 3 заметок на одну и ту же сюжетную линию, чтобы лента не была однообразной.)\n\n### OUTPUT FORMAT  (Telegram-ready, Markdown) \n\n • `[HH:MM]` — время из {{ $json.data[0].pubDate.toJsonString() }} в формате UTC.  \n• `SNIPPET` — {{ $json.data[0].contentSnippet.toJsonString() }} (или первые 120 симв. из `content`).  \n• Разделяй новости пустой строкой.  \n• Используй **жирный** заголовок, курсивный сниппет, чистую ссылку.  \n• Всё сообщение ≤ 4096 символов (лимит одного Telegram-поста).\n\n### STYLE & CONSTRAINTS\n• Никакого анализа, выводов или оценок — только констатация фактов.  \n• Не изменяй заголовок, не добавляй эмодзи кроме 🗞 и 🔗.  \n• Не обращайся к читателю от первого лица.  \n\n### EXAMPLE  (как должно выглядеть готовое сообщение)\n🗞 [09:01] Тарифы или сделки? Трамп, похоже, довольствуется карательными пошлинами.\nСторонники президента изображают его как человека, умеющего заключать сделки. Но, по крайней мере, на данный момент, гораздо больше торговых партнеров получили жесткие тарифы, чем торговые сделки.\n🔗 https://www.nytimes.com/2025/07/12/business/economy/trump-tariffs-deals.html\n\n🗞 [11:44] As Trump Sows Tariff Confusion, Rules of Global Commerce Give Way to Chaos\nТупые письма, диктующие условия, опубликованные в социальных сетях, и изменения, внесенные на поздних этапах переговоров, заставили торговых партнеров гадать, что президент Трамп будет делать дальше.\n🔗 https://www.nytimes.com/2025/07/11/world/europe/trump-tariffs-global-trade-deals.html\n\nПридерживайся этих правил всегда — так твой вывод сразу готов к публикации в Telegram-канале.\n::contentReference[oaicite:0]{index=0} {{ $json.data.toJsonString() }} ПЕРЕВОДИ ВСЕ НА РУССКИЙ ЯЗЫК ",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        980,
+        -20
+      ],
+      "id": "b371a056-3a8c-4c0e-be34-ad959390f64b",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-3.5-turbo",
+          "mode": "list",
+          "cachedResultName": "gpt-3.5-turbo"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        980,
+        160
+      ],
+      "id": "5b7b2027-f6d0-4abc-b30e-0f302d2cee8c",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "We9BYWfjH2D6mAqC",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "-1002778013048",
+        "text": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1340,
+        -20
+      ],
+      "id": "f566c28d-eea0-4d73-87ea-8efc888543fe",
+      "name": "Send a text message",
+      "webhookId": "cc4116f9-4c17-4cf7-b6d6-afd7f670516c",
+      "credentials": {
+        "telegramApi": {
+          "id": "c0wzNBdQkKWw6d5E",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        400,
+        -20
+      ],
+      "id": "260f772c-0a2a-49d5-93c1-2211b3516661",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "include": "specifiedFields",
+        "fieldsToInclude": "title, pubDate, link, content, contentSnippet, creator",
+        "options": {
+          "includeBinaries": true
+        }
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        660,
+        -20
+      ],
+      "id": "7f912b55-697e-4b10-bc9e-a64f181254b5",
+      "name": "Aggregate",
+      "alwaysOutputData": false
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "RSS Read",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS Read1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS Read2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "RSS Read2": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "268e2cde-b810-486e-8b6d-b542d173b3b0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "cb3b3f8bb2dd499fe70343319577f3efe58917774323bb8b9da52f6308f6504f"
+  },
+  "id": "y7sBEvCnOVuyk4pf",
+  "tags": []
+}
